@@ -91,6 +91,13 @@ const FONT_STACKS = {
 };
 
 // ── Main handler ──────────────────────────────────────────────────────────────
+/** A plain text answer. Vercel's response has no Express-style .type(), which made every error crash the function. */
+function sendText(res, code, message) {
+  res.status(code);
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8');
+  return res.end(message);
+}
+
 module.exports = async function handler(req, res) {
   // Allow GitHub's image proxy and browsers to call this endpoint
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -99,7 +106,8 @@ module.exports = async function handler(req, res) {
   // Browsers send OPTIONS before cross-origin requests — just say OK
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'GET') {
-    return res.status(405).setHeader('Allow', 'GET').end('Method Not Allowed');
+    res.setHeader('Allow', 'GET');
+    return sendText(res, 405, 'Method Not Allowed');
   }
 
   // ── 1. Read and sanitise query params ────────────────────────────────────────
@@ -113,19 +121,13 @@ module.exports = async function handler(req, res) {
   const layout   = VALID_LAYOUTS.has(q.layout)      ? q.layout   : 'row';
 
   if (!username) {
-    return res.status(400).type('text').end(
-      'Missing required param: ?username=your-github-login'
-    );
+    return sendText(res, 400, 'Missing required param: ?username=your-github-login');
   }
   if (!VALID_USERNAME.test(username)) {
-    return res.status(400).type('text').end(
-      'Invalid GitHub username. Must be 1-39 alphanumeric chars or hyphens.'
-    );
+    return sendText(res, 400, 'Invalid GitHub username. Must be 1-39 alphanumeric chars or hyphens.');
   }
   if (!process.env.GITHUB_TOKEN) {
-    return res.status(500).type('text').end(
-      'Server misconfiguration: GITHUB_TOKEN environment variable is not set.'
-    );
+    return sendText(res, 500, 'Server misconfiguration: GITHUB_TOKEN environment variable is not set.');
   }
 
   // ── 2. Build the color palette for this request ───────────────────────────────
