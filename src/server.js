@@ -60,10 +60,13 @@ app.get('/health', (req, res) => {
 // This means local behaviour is identical to production.
 app.get('/streak', (req, res) => streakHandler(req, res));
 
+// ── Home: the visual designer is the front door ─────────────────────────────
+app.get('/', (req, res) => res.redirect(302, 'https://streak-designer.coldempire.de'));
+
 // ── 404 fallback ──────────────────────────────────────────────────────────────
 app.use((req, res) => {
   res.status(404).type('text').send(
-    'Not found.\n\nTry: http://localhost:' + PORT + '/streak?username=octocat'
+    'Not found.\n\nTry: /streak?username=octocat'
   );
 });
 
